@@ -1,3 +1,7 @@
+import { DeleguaModulo } from '@designliquido/delegua/interpretador/estruturas';
+
+import { EstruturaCubo, EstruturaMatriz, EstruturaTupla } from './estruturas';
+
 export function inferirTipoVariavel(variavel: string | number | Array<any> | boolean | null | undefined) {
     const tipo = typeof variavel;
     switch (tipo) {
@@ -26,12 +30,12 @@ export function inferirTipoVariavel(variavel: string | number | Array<any> | boo
             }
             // Check for custom structures
             if (variavel && variavel.constructor) {
-                if (variavel.constructor.name === 'EstruturaMatriz') return 'Matriz';
-                if (variavel.constructor.name === 'EstruturaCubo') return 'Cubo';
-                if (variavel.constructor.name === 'EstruturaTupla') return 'Tupla';
+                if (variavel.constructor === EstruturaMatriz) return 'Matriz';
+                if (variavel.constructor === EstruturaCubo) return 'Cubo';
+                if (variavel.constructor === EstruturaTupla) return 'Tupla';
             }
             if (variavel === null) return 'nulo';
-            if (variavel.constructor.name === 'DeleguaModulo') return 'módulo';
+            if (variavel.constructor === DeleguaModulo) return 'módulo';
             return 'Dicionário';
         case 'function':
             return 'Função';
