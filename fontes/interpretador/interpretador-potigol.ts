@@ -2,7 +2,7 @@ import { InterpretadorBase } from '@designliquido/delegua/interpretador';
 import {
     AcessoIndiceVariavel,
     AcessoMetodoOuPropriedade,
-    FuncaoConstruto, SeTernario, TipoDe, Tupla
+    FuncaoConstruto, SeTernario, TipoDe, Tupla, Vetor
 } from '@designliquido/delegua/construtos';
 import { Classe, Const, Escolha, Para } from '@designliquido/delegua/declaracoes';
 import { DeleguaFuncao, DescritorTipoClasse, ObjetoPadrao } from '@designliquido/delegua/interpretador/estruturas';
@@ -152,7 +152,7 @@ export class InterpretadorPotigol extends InterpretadorBase implements Interpret
     }
 
     override async avaliar(expressao: any): Promise<any> {
-        if (expressao && expressao.constructor && expressao.constructor.name === 'Vetor') {
+        if (expressao && expressao.constructor === Vetor) {
             return this.visitarVetor(expressao);
         }
         return super.avaliar(expressao);

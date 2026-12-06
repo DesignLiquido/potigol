@@ -22,11 +22,12 @@ import {
     Classe,
     Const,
     ConstMultiplo,
+    Continua,
     Declaracao,
     Enquanto,
+    Escolha,
     Escreva,
     EscrevaMesmaLinha,
-    Escolha,
     Expressao,
     FuncaoDeclaracao,
     Para,
@@ -34,6 +35,7 @@ import {
     PropriedadeClasse,
     Retorna,
     Se,
+    Sustar,
     Var,
 } from '@designliquido/delegua/declaracoes';
 import { ConstrutoInterface, SimboloInterface, TradutorInterface } from '@designliquido/delegua/interfaces';
@@ -102,34 +104,34 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
     traduzirConstrutoAgrupamento(agrupamento: Agrupamento): string {
         return (
             '(' +
-            this.dicionarioConstrutos[agrupamento.expressao.constructor.name](agrupamento.expressao) +
+            this.dicionarioConstrutos.get(agrupamento.expressao.constructor)(agrupamento.expressao) +
             ')'
         );
     }
 
     traduzirConstrutoAtribuir(atribuir: Atribuir): string {
-        const alvo = this.dicionarioConstrutos[atribuir.alvo.constructor.name](atribuir.alvo);
+        const alvo = this.dicionarioConstrutos.get(atribuir.alvo.constructor)(atribuir.alvo);
         let valor: string;
         if (atribuir.simboloOperador && atribuir.valor.constructor === Binario) {
-            valor = this.dicionarioConstrutos[(atribuir.valor as Binario).direita.constructor.name](
+            valor = this.dicionarioConstrutos.get((atribuir.valor as Binario).direita.constructor)(
                 (atribuir.valor as Binario).direita
             );
         } else {
-            valor = this.dicionarioConstrutos[atribuir.valor.constructor.name](atribuir.valor);
+            valor = this.dicionarioConstrutos.get(atribuir.valor.constructor)(atribuir.valor);
         }
         const operador = atribuir.simboloOperador?.lexema || ':=';
         return `${alvo} ${operador} ${valor}`;
     }
 
     traduzirConstrutoBinario(binario: Binario): string {
-        const esquerda = this.dicionarioConstrutos[binario.esquerda.constructor.name](binario.esquerda);
+        const esquerda = this.dicionarioConstrutos.get(binario.esquerda.constructor)(binario.esquerda);
         const operador = this.traduzirSimboloOperador(binario.operador);
-        const direita = this.dicionarioConstrutos[binario.direita.constructor.name](binario.direita);
+        const direita = this.dicionarioConstrutos.get(binario.direita.constructor)(binario.direita);
         return `${esquerda} ${operador} ${direita}`;
     }
 
     traduzirConstrutoChamada(chamada: Chamada): string {
-        const entidade = this.dicionarioConstrutos[chamada.entidadeChamada.constructor.name](
+        const entidade = this.dicionarioConstrutos.get(chamada.entidadeChamada.constructor)(
             chamada.entidadeChamada,
             chamada.argumentos
         );
@@ -140,12 +142,12 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
         const objeto =
             definirValor.objeto instanceof Isto
                 ? 'isto'
-                : this.dicionarioConstrutos[definirValor.objeto.constructor.name](definirValor.objeto);
-        return `${objeto}.${definirValor.nome.lexema} = ${this.dicionarioConstrutos[definirValor.valor.constructor.name](definirValor.valor)}`;
+                : this.dicionarioConstrutos.get(definirValor.objeto.constructor)(definirValor.objeto);
+        return `${objeto}.${definirValor.nome.lexema} = ${this.dicionarioConstrutos.get(definirValor.valor.constructor)(definirValor.valor)}`;
     }
 
     traduzirConstrutoFimPara(fimPara: FimPara): string {
-        return this.dicionarioDeclaracoes[fimPara.incremento.constructor.name](fimPara.incremento);
+        return this.dicionarioDeclaracoes.get(fimPara.incremento.constructor)(fimPara.incremento);
     }
 
     traduzirConstrutoLiteral(literal: Literal): string {
@@ -165,15 +167,15 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
     }
 
     traduzirConstrutoLogico(logico: Logico): string {
-        const esquerda = this.dicionarioConstrutos[logico.esquerda.constructor.name](logico.esquerda);
+        const esquerda = this.dicionarioConstrutos.get(logico.esquerda.constructor)(logico.esquerda);
         const operador = this.traduzirSimboloOperador(logico.operador);
-        const direita = this.dicionarioConstrutos[logico.direita.constructor.name](logico.direita);
+        const direita = this.dicionarioConstrutos.get(logico.direita.constructor)(logico.direita);
         return `${esquerda} ${operador} ${direita}`;
     }
 
     traduzirConstrutoUnario(unario: Unario): string {
         const operador = this.traduzirSimboloOperador(unario.operador);
-        const operando = this.dicionarioConstrutos[unario.operando.constructor.name](unario.operando);
+        const operando = this.dicionarioConstrutos.get(unario.operando.constructor)(unario.operando);
         return `${operador}${operando}`;
     }
 
@@ -183,7 +185,7 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
             return variavel.simbolo.lexema;
         }
         const argsResolvidos = args
-            .map((a) => this.dicionarioConstrutos[a.constructor.name](a))
+            .map((a) => this.dicionarioConstrutos.get(a.constructor)(a))
             .join(', ');
         return `${variavel.simbolo.lexema}(${argsResolvidos})`;
     }
@@ -194,7 +196,7 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
             return constante.simbolo.lexema;
         }
         const argsResolvidos = args
-            .map((a) => this.dicionarioConstrutos[a.constructor.name](a))
+            .map((a) => this.dicionarioConstrutos.get(a.constructor)(a))
             .join(', ');
         return `${constante.simbolo.lexema}(${argsResolvidos})`;
     }
@@ -203,7 +205,7 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
         acesso: AcessoMetodoOuPropriedade,
         argumentos?: ConstrutoInterface[]
     ): string {
-        const objeto = this.dicionarioConstrutos[acesso.objeto.constructor.name](acesso.objeto);
+        const objeto = this.dicionarioConstrutos.get(acesso.objeto.constructor)(acesso.objeto);
         const nomeMetodo = acesso.simbolo.lexema;
 
         // Tradução de métodos de coleção / texto para equivalentes em Delégua
@@ -216,7 +218,7 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
             return `${objeto}.${nomeMetodo}`;
         }
         const argsResolvidos = argumentos
-            .map((a) => this.dicionarioConstrutos[a.constructor.name](a))
+            .map((a) => this.dicionarioConstrutos.get(a.constructor)(a))
             .join(', ');
         return `${objeto}.${nomeMetodo}(${argsResolvidos})`;
     }
@@ -230,7 +232,7 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
         objeto: string,
         argumentos: ConstrutoInterface[]
     ): string | null {
-        const args = argumentos.map((a) => this.dicionarioConstrutos[a.constructor.name](a));
+        const args = argumentos.map((a) => this.dicionarioConstrutos.get(a.constructor)(a));
         switch (nomeMetodo) {
             // Métodos comuns a Lista/Texto
             case 'tamanho':
@@ -285,10 +287,10 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
     }
 
     traduzirConstrutoAcessoIndiceVariavel(acesso: AcessoIndiceVariavel): string {
-        const entidade = this.dicionarioConstrutos[acesso.entidadeChamada.constructor.name](
+        const entidade = this.dicionarioConstrutos.get(acesso.entidadeChamada.constructor)(
             acesso.entidadeChamada
         );
-        const indice = this.dicionarioConstrutos[acesso.indice.constructor.name](acesso.indice);
+        const indice = this.dicionarioConstrutos.get(acesso.indice.constructor)(acesso.indice);
         return `${entidade}[${indice}]`;
     }
 
@@ -304,19 +306,19 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
         if (leia instanceof LeiaTexto) return 'leia()';
         if (leia instanceof LeiaInteiros) {
             const args = leia.argumentos?.length
-                ? leia.argumentos.map((a) => this.dicionarioConstrutos[a.constructor.name](a)).join(', ')
+                ? leia.argumentos.map((a) => this.dicionarioConstrutos.get(a.constructor)(a)).join(', ')
                 : '';
             return args ? `leia(${args})` : 'leia()';
         }
         if (leia instanceof LeiaReais) {
             const args = leia.argumentos?.length
-                ? leia.argumentos.map((a) => this.dicionarioConstrutos[a.constructor.name](a)).join(', ')
+                ? leia.argumentos.map((a) => this.dicionarioConstrutos.get(a.constructor)(a)).join(', ')
                 : '';
             return args ? `leia(${args})` : 'leia()';
         }
         if (leia instanceof LeiaTextos) {
             const args = leia.argumentos?.length
-                ? leia.argumentos.map((a) => this.dicionarioConstrutos[a.constructor.name](a)).join(', ')
+                ? leia.argumentos.map((a) => this.dicionarioConstrutos.get(a.constructor)(a)).join(', ')
                 : '';
             return args ? `leia(${args})` : 'leia()';
         }
@@ -326,7 +328,7 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
     traduzirConstrutoVetor(vetor: Vetor): string {
         if (!vetor.valores.length) return '[]';
         const valores = vetor.valores
-            .map((v) => this.dicionarioConstrutos[v.constructor.name](v))
+            .map((v) => this.dicionarioConstrutos.get(v.constructor)(v))
             .join(', ');
         return `[${valores}]`;
     }
@@ -342,11 +344,11 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
         if (typeof declaracoes[Symbol.iterator] === 'function') {
             for (const dec of declaracoes) {
                 resultado += ' '.repeat(this.indentacao);
-                const nome = dec.constructor.name;
-                if (this.dicionarioConstrutos.hasOwnProperty(nome)) {
-                    resultado += this.dicionarioConstrutos[nome](dec);
+                const construtor = dec.constructor;
+                if (this.dicionarioConstrutos.has(construtor)) {
+                    resultado += this.dicionarioConstrutos.get(construtor)(dec);
                 } else {
-                    resultado += this.dicionarioDeclaracoes[nome](dec);
+                    resultado += this.dicionarioDeclaracoes.get(construtor)(dec);
                 }
                 resultado += '\n';
             }
@@ -364,7 +366,7 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
     traduzirDeclaracaoConst(declaracaoConst: Const): string {
         const nome = declaracaoConst.simbolo.lexema;
         if (!declaracaoConst.inicializador) return `var ${nome}`;
-        const valor = this.dicionarioConstrutos[declaracaoConst.inicializador.constructor.name](
+        const valor = this.dicionarioConstrutos.get(declaracaoConst.inicializador.constructor)(
             declaracaoConst.inicializador
         );
         return `var ${nome} = ${valor}`;
@@ -372,7 +374,7 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
 
     traduzirDeclaracaoConstMultiplo(constMultiplo: ConstMultiplo): string {
         const nomes = constMultiplo.simbolos.map((s) => s.lexema).join(', ');
-        const inicializador = this.dicionarioConstrutos[constMultiplo.inicializador.constructor.name](
+        const inicializador = this.dicionarioConstrutos.get(constMultiplo.inicializador.constructor)(
             constMultiplo.inicializador
         );
         return `var ${nomes} = ${inicializador}`;
@@ -381,7 +383,7 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
     traduzirDeclaracaoVar(declaracaoVar: Var): string {
         const nome = declaracaoVar.simbolo.lexema;
         if (!declaracaoVar.inicializador) return `var ${nome}`;
-        const valor = this.dicionarioConstrutos[declaracaoVar.inicializador.constructor.name](
+        const valor = this.dicionarioConstrutos.get(declaracaoVar.inicializador.constructor)(
             declaracaoVar.inicializador
         );
         return `var ${nome} = ${valor}`;
@@ -389,7 +391,7 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
 
     traduzirDeclaracaoReatribuicaoVariavel(reatribuicao: ReatribuicaoVariavel): string {
         const nome = reatribuicao.simbolo.lexema;
-        const valor = this.dicionarioConstrutos[reatribuicao.inicializador.constructor.name](
+        const valor = this.dicionarioConstrutos.get(reatribuicao.inicializador.constructor)(
             reatribuicao.inicializador
         );
         return `${nome} = ${valor}`;
@@ -397,21 +399,21 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
 
     traduzirDeclaracaoEscreva(escreva: Escreva): string {
         const args = escreva.argumentos
-            .map((a) => this.dicionarioConstrutos[a.constructor.name](a))
+            .map((a) => this.dicionarioConstrutos.get(a.constructor)(a))
             .join(', ');
         return `escreva(${args})`;
     }
 
     traduzirDeclaracaoEscrevaMesmaLinha(escreva: EscrevaMesmaLinha): string {
         const args = escreva.argumentos
-            .map((a) => this.dicionarioConstrutos[a.constructor.name](a))
+            .map((a) => this.dicionarioConstrutos.get(a.constructor)(a))
             .join(', ');
         // `imprima` em Potigol não adiciona nova linha — mapeia para `escreva` com concatenação manual se necessário
         return `escreva(${args})`;
     }
 
     traduzirDeclaracaoExpressao(expressao: Expressao): string {
-        return this.dicionarioConstrutos[expressao.expressao.constructor.name](expressao.expressao);
+        return this.dicionarioConstrutos.get(expressao.expressao.constructor)(expressao.expressao);
     }
 
     traduzirDeclaracaoFuncao(declaracaoFuncao: FuncaoDeclaracao): string {
@@ -422,17 +424,17 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
     }
 
     traduzirDeclaracaoSe(declaracaoSe: Se): string {
-        const condicao = this.dicionarioConstrutos[declaracaoSe.condicao.constructor.name](
+        const condicao = this.dicionarioConstrutos.get(declaracaoSe.condicao.constructor)(
             declaracaoSe.condicao
         );
         let resultado = `se (${condicao}) `;
-        resultado += this.dicionarioDeclaracoes[declaracaoSe.caminhoEntao.constructor.name](
+        resultado += this.dicionarioDeclaracoes.get(declaracaoSe.caminhoEntao.constructor)(
             declaracaoSe.caminhoEntao
         );
 
         if (declaracaoSe.caminhoSenao) {
             resultado += ' '.repeat(this.indentacao) + ' senão ';
-            resultado += this.dicionarioDeclaracoes[declaracaoSe.caminhoSenao.constructor.name](
+            resultado += this.dicionarioDeclaracoes.get(declaracaoSe.caminhoSenao.constructor)(
                 declaracaoSe.caminhoSenao
             );
         }
@@ -440,10 +442,10 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
     }
 
     traduzirDeclaracaoEnquanto(declaracaoEnquanto: Enquanto): string {
-        const condicao = this.dicionarioConstrutos[declaracaoEnquanto.condicao.constructor.name](
+        const condicao = this.dicionarioConstrutos.get(declaracaoEnquanto.condicao.constructor)(
             declaracaoEnquanto.condicao
         );
-        const corpo = this.dicionarioDeclaracoes[declaracaoEnquanto.corpo.constructor.name](
+        const corpo = this.dicionarioDeclaracoes.get(declaracaoEnquanto.corpo.constructor)(
             declaracaoEnquanto.corpo
         );
         return `enquanto (${condicao}) ${corpo}`;
@@ -455,23 +457,23 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
         // inicializador pode ser Array ou Declaracao
         if (Array.isArray(para.inicializador)) {
             resultado +=
-                this.dicionarioDeclaracoes[para.inicializador[0].constructor.name](
+                this.dicionarioDeclaracoes.get(para.inicializador[0].constructor)(
                     para.inicializador[0],
                     false
                 ) + '; ';
         } else {
             resultado +=
-                this.dicionarioDeclaracoes[para.inicializador.constructor.name](
+                this.dicionarioDeclaracoes.get(para.inicializador.constructor)(
                     para.inicializador,
                     false
                 ) + '; ';
         }
 
         resultado +=
-            this.dicionarioConstrutos[para.condicao.constructor.name](para.condicao) + '; ';
+            this.dicionarioConstrutos.get(para.condicao.constructor)(para.condicao) + '; ';
         resultado +=
-            this.dicionarioConstrutos[para.incrementar.constructor.name](para.incrementar) + ' ';
-        resultado += this.dicionarioDeclaracoes[para.corpo.constructor.name](para.corpo);
+            this.dicionarioConstrutos.get(para.incrementar.constructor)(para.incrementar) + ' ';
+        resultado += this.dicionarioDeclaracoes.get(para.corpo.constructor)(para.corpo);
         return resultado;
     }
 
@@ -479,19 +481,19 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
         // `para...gere` não tem equivalente direto em Delégua.
         // Traduz como um `para` numérico simples com retorna dentro do corpo.
         const nome = paraGere.simboloIteracao.lexema;
-        const inicio = this.dicionarioConstrutos[paraGere.inicio.constructor.name](paraGere.inicio);
-        const fim = this.dicionarioConstrutos[paraGere.fim.constructor.name](paraGere.fim);
+        const inicio = this.dicionarioConstrutos.get(paraGere.inicio.constructor)(paraGere.inicio);
+        const fim = this.dicionarioConstrutos.get(paraGere.fim.constructor)(paraGere.fim);
         const passo = paraGere.passo
-            ? this.dicionarioConstrutos[paraGere.passo.constructor.name](paraGere.passo)
+            ? this.dicionarioConstrutos.get(paraGere.passo.constructor)(paraGere.passo)
             : '1';
 
         const corpoParts = paraGere.corpo
             .map((dec: Declaracao) => {
-                const nome = dec.constructor.name;
-                if (this.dicionarioConstrutos.hasOwnProperty(nome)) {
-                    return ' '.repeat(this.indentacao + 4) + this.dicionarioConstrutos[nome](dec);
+                const construtor = dec.constructor;
+                if (this.dicionarioConstrutos.has(construtor)) {
+                    return ' '.repeat(this.indentacao + 4) + this.dicionarioConstrutos.get(construtor)(dec);
                 }
-                return ' '.repeat(this.indentacao + 4) + this.dicionarioDeclaracoes[nome](dec);
+                return ' '.repeat(this.indentacao + 4) + this.dicionarioDeclaracoes.get(construtor)(dec);
             })
             .join('\n');
 
@@ -506,20 +508,20 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
 
     traduzirDeclaracaoParaEmGere(paraEmGere: ParaEmGere): string {
         const nome = paraEmGere.simboloIteracao.lexema;
-        const colecao = this.dicionarioConstrutos[paraEmGere.colecao.constructor.name](paraEmGere.colecao);
+        const colecao = this.dicionarioConstrutos.get(paraEmGere.colecao.constructor)(paraEmGere.colecao);
 
         const corpoParts = paraEmGere.corpo
             .map((dec: Declaracao) => {
-                const nomeDec = dec.constructor.name;
-                if (this.dicionarioConstrutos.hasOwnProperty(nomeDec)) {
-                    return ' '.repeat(this.indentacao + 4) + this.dicionarioConstrutos[nomeDec](dec);
+                const construtor = dec.constructor;
+                if (this.dicionarioConstrutos.has(construtor)) {
+                    return ' '.repeat(this.indentacao + 4) + this.dicionarioConstrutos.get(construtor)(dec);
                 }
-                return ' '.repeat(this.indentacao + 4) + this.dicionarioDeclaracoes[nomeDec](dec);
+                return ' '.repeat(this.indentacao + 4) + this.dicionarioDeclaracoes.get(construtor)(dec);
             })
             .join('\n');
 
         const guarda = paraEmGere.condicao
-            ? ` se (${this.dicionarioConstrutos[paraEmGere.condicao.constructor.name](paraEmGere.condicao)})`
+            ? ` se (${this.dicionarioConstrutos.get(paraEmGere.condicao.constructor)(paraEmGere.condicao)})`
             : '';
 
         return (
@@ -532,18 +534,18 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
     }
 
     traduzirDeclaracaoParaCada(paraCada: ParaCada): string {
-        const variavel = this.dicionarioConstrutos[paraCada.variavelIteracao.constructor.name](
+        const variavel = this.dicionarioConstrutos.get(paraCada.variavelIteracao.constructor)(
             paraCada.variavelIteracao
         );
-        const colecao = this.dicionarioConstrutos[paraCada.vetorOuDicionario.constructor.name](
+        const colecao = this.dicionarioConstrutos.get(paraCada.vetorOuDicionario.constructor)(
             paraCada.vetorOuDicionario
         );
-        const corpo = this.dicionarioDeclaracoes[paraCada.corpo.constructor.name](paraCada.corpo);
+        const corpo = this.dicionarioDeclaracoes.get(paraCada.corpo.constructor)(paraCada.corpo);
         return `para cada ${variavel} em ${colecao} ${corpo}`;
     }
 
     traduzirDeclaracaoEscolha(escolha: Escolha): string {
-        const condicao = this.dicionarioConstrutos[escolha.identificadorOuLiteral.constructor.name](
+        const condicao = this.dicionarioConstrutos.get(escolha.identificadorOuLiteral.constructor)(
             escolha.identificadorOuLiteral
         );
         let resultado = `escolha (${condicao}) {\n`;
@@ -551,16 +553,16 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
 
         for (const caminho of escolha.caminhos) {
             for (const cond of caminho.condicoes) {
-                const condStr = this.dicionarioConstrutos[cond.constructor.name](cond);
+                const condStr = this.dicionarioConstrutos.get(cond.constructor)(cond);
                 resultado += ' '.repeat(this.indentacao) + `caso ${condStr}:\n`;
             }
             this.indentacao += 4;
             for (const dec of caminho.declaracoes) {
-                const nome = dec.constructor.name;
+                const construtor = dec.constructor;
                 const linha =
-                    this.dicionarioDeclaracoes.hasOwnProperty(nome)
-                        ? this.dicionarioDeclaracoes[nome](dec)
-                        : this.dicionarioConstrutos[nome](dec);
+                    this.dicionarioDeclaracoes.has(construtor)
+                        ? this.dicionarioDeclaracoes.get(construtor)(dec)
+                        : this.dicionarioConstrutos.get(construtor)(dec);
                 resultado += ' '.repeat(this.indentacao) + linha + '\n';
             }
             this.indentacao -= 4;
@@ -570,11 +572,11 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
             resultado += ' '.repeat(this.indentacao) + 'padrao:\n';
             this.indentacao += 4;
             for (const dec of escolha.caminhoPadrao.declaracoes) {
-                const nome = dec.constructor.name;
+                const construtor = dec.constructor;
                 const linha =
-                    this.dicionarioDeclaracoes.hasOwnProperty(nome)
-                        ? this.dicionarioDeclaracoes[nome](dec)
-                        : this.dicionarioConstrutos[nome](dec);
+                    this.dicionarioDeclaracoes.has(construtor)
+                        ? this.dicionarioDeclaracoes.get(construtor)(dec)
+                        : this.dicionarioConstrutos.get(construtor)(dec);
                 resultado += ' '.repeat(this.indentacao) + linha + '\n';
             }
             this.indentacao -= 4;
@@ -587,7 +589,7 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
 
     traduzirDeclaracaoRetorna(retorna: Retorna): string {
         if (!retorna.valor) return 'retorna';
-        const valor = this.dicionarioConstrutos[retorna.valor.constructor.name](retorna.valor);
+        const valor = this.dicionarioConstrutos.get(retorna.valor.constructor)(retorna.valor);
         return `retorna ${valor}`;
     }
 
@@ -619,64 +621,64 @@ export class TradutorReversoPotigol implements TradutorInterface<Declaracao> {
 
     // #endregion
 
-    dicionarioConstrutos: { [nome: string]: Function } = {
-        AcessoIndiceVariavel: this.traduzirConstrutoAcessoIndiceVariavel.bind(this),
-        AcessoMetodoOuPropriedade: this.traduzirConstrutoAcessoMetodoOuPropriedade.bind(this),
-        Agrupamento: this.traduzirConstrutoAgrupamento.bind(this),
-        Atribuir: this.traduzirConstrutoAtribuir.bind(this),
-        Binario: this.traduzirConstrutoBinario.bind(this),
-        Chamada: this.traduzirConstrutoChamada.bind(this),
-        Constante: this.traduzirConstrutoConstante.bind(this),
-        DefinirValor: this.traduzirConstrutoDefinirValor.bind(this),
-        FimPara: this.traduzirConstrutoFimPara.bind(this),
-        FuncaoConstruto: this.traduzirFuncaoConstruto.bind(this),
-        Isto: () => 'isto',
-        LeiaInteiro: this.traduzirConstrutoLeia.bind(this),
-        LeiaInteiros: this.traduzirConstrutoLeia.bind(this),
-        LeiaReal: this.traduzirConstrutoLeia.bind(this),
-        LeiaReais: this.traduzirConstrutoLeia.bind(this),
-        LeiaTexto: this.traduzirConstrutoLeia.bind(this),
-        LeiaTextos: this.traduzirConstrutoLeia.bind(this),
-        Leia: this.traduzirConstrutoLeia.bind(this),
-        Literal: this.traduzirConstrutoLiteral.bind(this),
-        Logico: this.traduzirConstrutoLogico.bind(this),
-        Unario: this.traduzirConstrutoUnario.bind(this),
-        Variavel: this.traduzirConstrutoVariavel.bind(this),
-        Vetor: this.traduzirConstrutoVetor.bind(this),
-    };
+    dicionarioConstrutos = new Map<unknown, (...argumentos: any[]) => any>([
+        [AcessoIndiceVariavel, this.traduzirConstrutoAcessoIndiceVariavel.bind(this)],
+        [AcessoMetodoOuPropriedade, this.traduzirConstrutoAcessoMetodoOuPropriedade.bind(this)],
+        [Agrupamento, this.traduzirConstrutoAgrupamento.bind(this)],
+        [Atribuir, this.traduzirConstrutoAtribuir.bind(this)],
+        [Binario, this.traduzirConstrutoBinario.bind(this)],
+        [Chamada, this.traduzirConstrutoChamada.bind(this)],
+        [Constante, this.traduzirConstrutoConstante.bind(this)],
+        [DefinirValor, this.traduzirConstrutoDefinirValor.bind(this)],
+        [FimPara, this.traduzirConstrutoFimPara.bind(this)],
+        [FuncaoConstruto, this.traduzirFuncaoConstruto.bind(this)],
+        [Isto, () => 'isto'],
+        [LeiaInteiro, this.traduzirConstrutoLeia.bind(this)],
+        [LeiaInteiros, this.traduzirConstrutoLeia.bind(this)],
+        [LeiaReal, this.traduzirConstrutoLeia.bind(this)],
+        [LeiaReais, this.traduzirConstrutoLeia.bind(this)],
+        [LeiaTexto, this.traduzirConstrutoLeia.bind(this)],
+        [LeiaTextos, this.traduzirConstrutoLeia.bind(this)],
+        [Leia, this.traduzirConstrutoLeia.bind(this)],
+        [Literal, this.traduzirConstrutoLiteral.bind(this)],
+        [Logico, this.traduzirConstrutoLogico.bind(this)],
+        [Unario, this.traduzirConstrutoUnario.bind(this)],
+        [Variavel, this.traduzirConstrutoVariavel.bind(this)],
+        [Vetor, this.traduzirConstrutoVetor.bind(this)],
+    ]);
 
-    dicionarioDeclaracoes: { [nome: string]: Function } = {
-        AliasTipo: this.traduzirDeclaracaoAliasTipo.bind(this),
-        Bloco: this.traduzirDeclaracaoBloco.bind(this),
-        Classe: this.traduzirDeclaracaoClasse.bind(this),
-        Const: this.traduzirDeclaracaoConst.bind(this),
-        ConstMultiplo: this.traduzirDeclaracaoConstMultiplo.bind(this),
-        Continua: () => 'continua',
-        Enquanto: this.traduzirDeclaracaoEnquanto.bind(this),
-        Escolha: this.traduzirDeclaracaoEscolha.bind(this),
-        Escreva: this.traduzirDeclaracaoEscreva.bind(this),
-        EscrevaMesmaLinha: this.traduzirDeclaracaoEscrevaMesmaLinha.bind(this),
-        Expressao: this.traduzirDeclaracaoExpressao.bind(this),
-        FuncaoDeclaracao: this.traduzirDeclaracaoFuncao.bind(this),
-        Para: this.traduzirDeclaracaoPara.bind(this),
-        ParaCada: this.traduzirDeclaracaoParaCada.bind(this),
-        ParaEmGere: this.traduzirDeclaracaoParaEmGere.bind(this),
-        ParaGere: this.traduzirDeclaracaoParaGere.bind(this),
-        ReatribuicaoVariavel: this.traduzirDeclaracaoReatribuicaoVariavel.bind(this),
-        Retorna: this.traduzirDeclaracaoRetorna.bind(this),
-        Se: this.traduzirDeclaracaoSe.bind(this),
-        Sustar: () => 'sustar',
-        Var: this.traduzirDeclaracaoVar.bind(this),
-    };
+    dicionarioDeclaracoes = new Map<unknown, (...argumentos: any[]) => any>([
+        [AliasTipo, this.traduzirDeclaracaoAliasTipo.bind(this)],
+        [Bloco, this.traduzirDeclaracaoBloco.bind(this)],
+        [Classe, this.traduzirDeclaracaoClasse.bind(this)],
+        [Const, this.traduzirDeclaracaoConst.bind(this)],
+        [ConstMultiplo, this.traduzirDeclaracaoConstMultiplo.bind(this)],
+        [Continua, () => 'continua'],
+        [Enquanto, this.traduzirDeclaracaoEnquanto.bind(this)],
+        [Escolha, this.traduzirDeclaracaoEscolha.bind(this)],
+        [Escreva, this.traduzirDeclaracaoEscreva.bind(this)],
+        [EscrevaMesmaLinha, this.traduzirDeclaracaoEscrevaMesmaLinha.bind(this)],
+        [Expressao, this.traduzirDeclaracaoExpressao.bind(this)],
+        [FuncaoDeclaracao, this.traduzirDeclaracaoFuncao.bind(this)],
+        [Para, this.traduzirDeclaracaoPara.bind(this)],
+        [ParaCada, this.traduzirDeclaracaoParaCada.bind(this)],
+        [ParaEmGere, this.traduzirDeclaracaoParaEmGere.bind(this)],
+        [ParaGere, this.traduzirDeclaracaoParaGere.bind(this)],
+        [ReatribuicaoVariavel, this.traduzirDeclaracaoReatribuicaoVariavel.bind(this)],
+        [Retorna, this.traduzirDeclaracaoRetorna.bind(this)],
+        [Se, this.traduzirDeclaracaoSe.bind(this)],
+        [Sustar, () => 'sustar'],
+        [Var, this.traduzirDeclaracaoVar.bind(this)],
+    ]);
 
     traduzir(declaracoes: Declaracao[]): string {
         let resultado = '';
         for (const declaracao of declaracoes) {
-            const nome = declaracao.constructor.name;
-            if (this.dicionarioDeclaracoes.hasOwnProperty(nome)) {
-                resultado += this.dicionarioDeclaracoes[nome](declaracao) + '\n';
-            } else if (this.dicionarioConstrutos.hasOwnProperty(nome)) {
-                resultado += this.dicionarioConstrutos[nome](declaracao) + '\n';
+            const construtor = declaracao.constructor;
+            if (this.dicionarioDeclaracoes.has(construtor)) {
+                resultado += this.dicionarioDeclaracoes.get(construtor)(declaracao) + '\n';
+            } else if (this.dicionarioConstrutos.has(construtor)) {
+                resultado += this.dicionarioConstrutos.get(construtor)(declaracao) + '\n';
             }
         }
         return resultado;
